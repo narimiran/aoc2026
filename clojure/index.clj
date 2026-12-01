@@ -24,6 +24,7 @@
 ;;
 ;; ## AoC 2026
 ;;
-;; Task                                                                        | Notebook                | Highlights                     | Extras               | Comment
-;; ---                                                                         | ---                     | ---                            | ---                  | ---
-;; Day 0                                                                       | [aoc-utils](https://narimiran.github.io/aoc-utils/) |    |                      | Helper package I'll use for each task.
+;; Task                                                              | Notebook            | Highlights                     | Extras               | Comment
+;; ---                                                               | ---                 | ---                            | ---                  | ---
+;; Day 0                                                             | [aoc-utils](https://narimiran.github.io/aoc-utils/) | |                     | Helper package I'll use for each task.
+;; [Dusty Shed](https://adventofcode.com/2026/day/1)                 | [day01](day01.html) | frequencies                    |                      | Nice and easy a the start.
