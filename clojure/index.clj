@@ -29,3 +29,4 @@
 ;; Day 0                                                             | [aoc-utils](https://narimiran.github.io/aoc-utils/) | |                     | Helper package I'll use for each task.
 ;; [Dusty Shed](https://adventofcode.com/2026/day/1)                 | [day01](day01.html) | frequencies                    |                      | Nice and easy for a the start.
 ;; [Fulminating Farmland](https://adventofcode.com/2026/day/2)       | [day02](day02.html) | zipmap                         |                      | Simpler with some math.
+;; [Foggy Forest](https://adventofcode.com/2026/day/3)               | [day03](day03.html) | aoc/do-count                   |                      | Rare AoC grid without pathfinding.
