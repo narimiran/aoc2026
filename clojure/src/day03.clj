@@ -73,8 +73,8 @@ example-data
 (defn part-1 [trees]
   (let [trees' (vec trees)]                   ; [1]
     (aoc/do-count
-     [[ax ay] trees'
-      [bx by] trees'
+     [[^long ax ^long ay] trees'
+      [^long bx ^long by] trees'
       :while  (not (and (= ax bx) (= ay by))) ; [2]
       :let    [dx (- bx ax)
                dy (- by ay)]
@@ -111,8 +111,8 @@ example-data
 (defn part-2 [trees]
   (let [trees' (vec trees)]
     (aoc/do-count
-     [[ax ay] trees'
-      [bx by] trees'                        ; [1]
+     [[^long ax ^long ay] trees'
+      [^long bx ^long by] trees'            ; [1]
       :let    [dx (- bx ax)
                dy (- by ay)]
       :when   (and (pos? dx)
@@ -184,11 +184,12 @@ example-data
 ;; It means that with just a minimal change, we can get solutions for both parts
 ;; in one pass.
 
+
 (defn all-squares [trees]
   (let [trees' (vec trees)]
     (for   ; [1]
-     [[ax ay] trees'
-      [bx by] trees'
+     [[^long ax ^long ay] trees'
+      [^long bx ^long by] trees'
       :let    [dx (- bx ax)
                dy (- by ay)]
       :when   (and (pos? dx)
@@ -203,8 +204,8 @@ example-data
 ;; This is needed so we can differentiate the non-rotated squares (where `dy`
 ;; is zero) from the rotated ones.
 
-(defn solve [trees]
-  (let [squares (all-squares trees)]
+(defn solve [trees square-fn]
+  (let [squares (square-fn trees)]
     [(aoc/count-if zero? squares)
      (count squares)]))
 
@@ -212,8 +213,89 @@ example-data
 ;; is a helper function which counts only those elements which satisfy the
 ;; predicate. Similar to what `(count (filter ,,,))` would do.
 
-(solve example-data)
-(solve data)
+(solve example-data all-squares)
+(solve data all-squares)
+
+
+
+
+;; ### Faster version
+;;
+;; In the above example we're having `square-fn` as an argument of the `solve`
+;; function so we can switch from `all-squares` to some other, hopefully faster,
+;; function which gives us a list of all squares from our grid.
+;;
+;; The first thing to change is to have a set of integers instead of a set
+;; of points (each being an `[x y]` vector).
+;; This will help when checking if points `c` and `d` are in the trees,
+;; no need to hash a vector.
+
+(defn pack [x y]
+  (+ x (* 256 y)))
+
+;; We'll also separate the coordinates of the trees in `xs` and `ys`.
+;; Those will be `long-array`, as that offers faster lookups than a vector.\
+;; The rest of the function follows the same logic as before.
+
+(defn all-squares-faster [trees]
+  (let [xs    (long-array (map first trees))
+        ys    (long-array (map second trees))
+        trees (set (map pack xs ys))
+        len   (count xs)]
+    (loop [i 0
+           j 0
+           acc (transient [])]
+      (cond
+        (= i len) (persistent! acc)
+        (= j len) (recur (inc i) 0 acc)
+        :else
+        (let [ax (aget xs i) , ay (aget ys i)
+              bx (aget xs j) , by (aget ys j)
+              dx (- bx ax)   , dy (- by ay)]
+          (if-not (and (pos? dx)
+                       (not (neg? dy)))
+            (recur i (inc j) acc)
+            (let [c (pack (+ bx dy) (- by dx))
+                  d (pack (+ ax dy) (- ay dx))]
+              (if (and (trees c) (trees d))
+                (recur i (inc j) (conj! acc dy))
+                (recur i (inc j) acc)))))))))
+
+
+(solve example-data all-squares-faster)
+(solve data all-squares-faster)
+
+
+;; We've got the same result as before. Was it worth it?\
+;; Let's see what [`criterium`](https://github.com/hugoduncan/criterium) says.
+;;
+;; ```clj
+;; (c/quick-bench (solve data all-squares))
+;; ```
+;; ```
+;; Evaluation count : 12 in 6 samples of 2 calls.
+;;              Execution time mean : 73.278955 ms
+;;     Execution time std-deviation : 20.201110 ms
+;;    Execution time lower quantile : 60.573780 ms ( 2.5%)
+;;    Execution time upper quantile : 100.011883 ms (97.5%)
+;;                    Overhead used : 1.840772 ns)
+;; ```
+;;
+;; ```clj
+;; (c/quick-bench (solve data all-squares-faster))
+;; ```
+;; ```
+;; Evaluation count : 24 in 6 samples of 4 calls.
+;;              Execution time mean : 26.788481 ms
+;;     Execution time std-deviation : 196.343605 µs
+;;    Execution time lower quantile : 26.558319 ms ( 2.5%)
+;;    Execution time upper quantile : 27.047448 ms (97.5%)
+;;                    Overhead used : 1.840772 ns)
+;; ```
+;;
+;; The code is uglier, but we got almost 3x performance boost
+;; out of it.
+
 
 
 
@@ -232,4 +314,4 @@ example-data
 ^:kindly/hide-code
 (defn -main [input]
   (let [data (parse-data input)]
-    (solve data)))
+    (solve data all-squares-faster)))
