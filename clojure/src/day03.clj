@@ -176,6 +176,49 @@ example-data
 
 
 
+
+;; ## Both parts in one go
+;;
+;; As said in the note [2] above, the solution for Part 2 also contains all
+;; non-rotated squares which give the solution for Part 1.
+;; It means that with just a minimal change, we can get solutions for both parts
+;; in one pass.
+
+(defn all-squares [trees]
+  (let [trees' (vec trees)]
+    (for   ; [1]
+     [[ax ay] trees'
+      [bx by] trees'
+      :let    [dx (- bx ax)
+               dy (- by ay)]
+      :when   (and (pos? dx)
+                   (not (neg? dy)))
+      :let    [c [(+ bx dy) (- by dx)]
+               d [(+ ax dy) (- ay dx)]]
+      :when   (and (trees c) (trees d))]
+     dy))) ; [2]
+
+;; The only change from the `part-2` function is that we use `for` instead of
+;; `do-count` [1] and build a sequence of `dy` values for each square [2].\
+;; This is needed so we can differentiate the non-rotated squares (where `dy`
+;; is zero) from the rotated ones.
+
+(defn solve [trees]
+  (let [squares (all-squares trees)]
+    [(aoc/count-if zero? squares)
+     (count squares)]))
+
+;; The [`aoc/count-if` function](https://narimiran.github.io/aoc-utils/aoc-utils.core.html#var-count-if)
+;; is a helper function which counts only those elements which satisfy the
+;; predicate. Similar to what `(count (filter ,,,))` would do.
+
+(solve example-data)
+(solve data)
+
+
+
+
+
 ;; ## Conclusion
 ;;
 ;; This one might be nice to make some visualizations and/or animations.
@@ -189,5 +232,4 @@ example-data
 ^:kindly/hide-code
 (defn -main [input]
   (let [data (parse-data input)]
-    [(part-1 data)
-     (part-2 data)]))
+    (solve data)))
