@@ -97,7 +97,8 @@ example-data
 ;; We'll write our own version of it, which exits early as soon as it finds
 ;; more than two colors in a set:
 
-(defn unique-color? [^String s ^long i ^long n]
+
+(defn unique-color?-medium [^String s ^long i ^long n]
   (let [len (.length s)]
     (loop [idx i
            acc #{\?}]           ; [1]
@@ -116,11 +117,41 @@ example-data
 ;; Otherwise, we add the color at index `idx` to our set and recur with the
 ;; next index.
 
+(unique-color?-medium "ab??b?aba??aa" 0 2)
+(unique-color?-medium "ab??b?aba??aa" 0 3)
+
+
+;; It works the same as the slow version, but it is twice as fast.
+;;
+;; But we can do even better than that!
+;; We can drop the `acc` set altogether: we only need to compare if a character
+;; at some index is the same as the first character encountered.
+
+(defn unique-color? [^String s ^long i ^long n]
+  (let [len (.length s)]
+    (loop [idx   i
+           color nil]
+      (if (>= idx len) true                          ; [1]
+          (let [c (.charAt s idx)]
+            (cond
+              (= \? c)       (recur (+ idx n) color) ; [2]
+              (nil? color)   (recur (+ idx n) c)     ; [3]
+              (not= color c) false                   ; [4]
+              :else          (recur (+ idx n) color)))))))
+
+;; As before, if we came to the end of the barcode, it contains only one color. [1]
+;;
+;; If the character at index `idx` is a `?`, we just ignore it and move on. [2]\
+;; If this is the first color we encounter, we set `color` to it. [3]\
+;; If this is not the same color as we've initially seen, the barcode contains
+;; more than one color and the sequence length is not correct. [4]
+
 (unique-color? "ab??b?aba??aa" 0 2)
 (unique-color? "ab??b?aba??aa" 0 3)
 
 
-;; It works the same as the slow version, but it is twice as fast.
+;; Still the same result, and this gives us an additional 2x performance boost
+;; (4x in total).
 ;;
 ;; It remains to find the smallest `n` which will give unique colors at all
 ;; indices `i+x*n` for `i` in the interval `[0..n)`.
