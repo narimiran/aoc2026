@@ -8,8 +8,8 @@
  :source-path ["../index.clj"
                "day01.clj"
                "day02.clj"
-               "day03.clj"]
-               ;; "day04.clj"
+               "day03.clj"
+               "day04.clj"]
                ;; "day05.clj"
                ;; "day06.clj"
                ;; "day07.clj"
