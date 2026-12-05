@@ -29,3 +29,4 @@
 ;; [Fulminating Farmland](https://adventofcode.com/2026/day/2)       | [day02](day02.html) | zipmap                         | Simpler with some math.
 ;; [Foggy Forest](https://adventofcode.com/2026/day/3)               | [day03](day03.html) | aoc/do-count                   | Rare AoC grid without pathfinding.
 ;; [Perilous Pier](https://adventofcode.com/2026/day/4)              | [day04](day04.html) | every?                         | Finding cycles without `mod`.
+;; [Rhythmic Factory](https://adventofcode.com/2026/day/5)           | [day05](day05.html) | juxt                           | BFS
