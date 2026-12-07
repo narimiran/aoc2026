@@ -31,3 +31,4 @@
 ;; [Perilous Pier](https://adventofcode.com/2026/day/4)              | [day04](day04.html) | every?                         | Finding cycles without `mod`.
 ;; [Rhythmic Factory](https://adventofcode.com/2026/day/5)           | [day05](day05.html) | juxt                           | BFS
 ;; [Obscured Airfield](https://adventofcode.com/2026/day/6)          | [day06](day06.html) | reduced                        | Peeling an onion.
+;; [Lava Flows](https://adventofcode.com/2026/day/7)                 | [day07](day07.html) |                                | Just Part 1 at this point.
