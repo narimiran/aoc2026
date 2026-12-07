@@ -6,7 +6,7 @@
    day03
    day04
    day05
-   ;; day06
+   day06
    ;; day07
    ;; day08
    ;; day09
@@ -34,7 +34,7 @@
 (check-day 3 [2 4] [368 2072])
 (check-day 4 [16 29] [8073 1861])
 (check-day 5 [4268 35332647] [14845 42224328])
-;; (check-day 6 [] [])
+(check-day 6 nil [603 [27 45]])
 ;; (check-day 7 [] [])
 ;; (check-day 8 [] [])
 ;; (check-day 9 [] [])
