@@ -8,7 +8,7 @@
    day05
    day06
    day07
-   ;; day08
+   day08
    ;; day09
    ;; day10
    ;; day11
@@ -36,7 +36,7 @@
 (check-day 5 [4268 35332647] [14845 42224328])
 (check-day 6 nil [603 [27 45]])
 (check-day 7 [[10185 13797]] [[19882 18885]])
-;; (check-day 8 [] [])
+(check-day 8 ["dceacbed" "edebcaac"] ["hfdwnrcnqcdwnqhf" "rchfddcqnrchfnwd"])
 ;; (check-day 9 [] [])
 ;; (check-day 10 [] [])
 ;; (check-day 11 [] [])
