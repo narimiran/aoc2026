@@ -153,26 +153,42 @@ example-data
 ;; Still the same result, and this gives us an additional 2x performance boost
 ;; (4x in total).
 ;;
+;; In my original solution, to get the number of unique non-? characters in a
+;; string `s`, I did `(count (disj (set s) \?))`. This turned out to be another
+;; bottleneck.
+;; We can avoid it by doing this "manually": we'll map each non-? character to
+;; a single bit and we'll count bits:
+
+(defn distinct-colors [^String s]
+  (let [len (.length s)]
+    (loop [i 0
+           mask 0]
+      (if (= i len)
+        (Long/bitCount mask)
+        (let [c (int (.charAt s i))]
+          (if (= c 63) ; \?
+            (recur (inc i) mask)
+            (recur (inc i) (bit-or mask (bit-shift-left 1 (- c 97))))))))))
+
+;; Another 4x performance boost right there, making it 16x in total.
+;;
 ;; It remains to find the smallest `n` which will give unique colors at all
 ;; indices `i+x*n` for `i` in the interval `[0..n)`.
 
 (defn shortest-sequence-length [s]
-  (let [colors (disj (set s) \?) ; [1]
-        len (count colors)]
-    (if (zero? len) 1            ; [2]
+  (let [len (distinct-colors s)]
+    (if (zero? len) 1                                   ; [1]
         (loop [n len]
-          (if (every? #(unique-color? s % n) (range n)) ; [3]
+          (if (every? #(unique-color? s % n) (range n)) ; [2]
             n
             (recur (inc n)))))))
 
-;; To get the number of distinct colors in a barcode, we put all the characters
-;; in a set and remove `?` from it. [1]\
 ;; If there are no colors (the barcode contains only `?`s), then the shortest
-;; sequence has the length of 1. [2]
+;; sequence has the length of 1. [1]
 ;;
 ;; For a given length `n`, we need to check if
 ;; [`every?`](https://clojuredocs.org/clojure.core/every_q) index in `(range n)`
-;; produces a unique color. [3] This will short-circuit on the first false result,
+;; produces a unique color. [2] This will short-circuit on the first false result,
 ;; so we won't be wasting any unnecessary time here.\
 ;; If `every?` returns true, we found the length of a sequence.
 ;; If not, let's try with a longer sequence.

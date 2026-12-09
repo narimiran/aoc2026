@@ -230,7 +230,7 @@ example-connections
   (let [candidates (->> known-lights
                         (map #(possible-coordinates connections % unknown))
                         (reduce set/intersection))]
-    (when (= 1 (count candidates)) [1]
+    (when (= 1 (count candidates)) ; [1]
       (first candidates))))
 
 ;; If there is only one `candidate` [1], we've found the coordinates of `unknown`.
