@@ -10,7 +10,7 @@
    day07
    day08
    ;; day09
-   ;; day10
+   day10
    ;; day11
    ;; day12
    [clojure.test :refer [deftest is]]))
@@ -38,6 +38,6 @@
 (check-day 7 [[10185 13797]] [[19882 18885]])
 (check-day 8 ["dceacbed" "edebcaac"] ["hfdwnrcnqcdwnqhf" "rchfddcqnrchfnwd"])
 ;; (check-day 9 [] [])
-;; (check-day 10 [] [])
+(check-day 10 [48384 11424] [39009484800 805711872])
 ;; (check-day 11 [] [])
 ;; (check-day 12 [] [])
