@@ -34,3 +34,4 @@
 ;; [Lava Flows](https://adventofcode.com/2026/day/7)                 | [day07](day07.html) |                                | Just Part 1 at this point.
 ;; [Word Pass](https://adventofcode.com/2026/day/8)                  | [day08](day08.html) |                                | Recursion time.
 ;; [Icy Expanse](https://adventofcode.com/2026/day/10)               | [day10](day10.html) | aoc/traverse                   | A star is born.
+;; [Sprawling Warehouse](https://adventofcode.com/2026/day/11)       | [day11](day11.html) | cond->                         | part 1 -> 2 trap

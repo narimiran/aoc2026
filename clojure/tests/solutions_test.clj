@@ -39,5 +39,5 @@
 (check-day 8 ["dceacbed" "edebcaac"] ["hfdwnrcnqcdwnqhf" "rchfddcqnrchfnwd"])
 ;; (check-day 9 [] [])
 (check-day 10 [48384 11424] [39009484800 805711872])
-;; (check-day 11 [] [])
+(check-day 11 [3545 40] [14149136 128582293467940])
 ;; (check-day 12 [] [])
