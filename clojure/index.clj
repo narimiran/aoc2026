@@ -36,3 +36,4 @@
 ;; [Peaceful Parlor](https://adventofcode.com/2026/day/9)            | [day09](day09.html) | constantly                     | Easier than I initially thought.
 ;; [Icy Expanse](https://adventofcode.com/2026/day/10)               | [day10](day10.html) | aoc/traverse                   | A star is born.
 ;; [Sprawling Warehouse](https://adventofcode.com/2026/day/11)       | [day11](day11.html) | cond->                         | part 1 -> 2 trap
+;; [Unfathomable Workshop](https://adventofcode.com/2026/day/12)     | [day12](day12.html) | pmap                           | The hardest one this year?
