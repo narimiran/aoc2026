@@ -31,7 +31,7 @@
 ;; [Perilous Pier](https://adventofcode.com/2026/day/4)              | [day04](day04.html) | every?                         | Finding cycles without `mod`.
 ;; [Rhythmic Factory](https://adventofcode.com/2026/day/5)           | [day05](day05.html) | juxt                           | BFS
 ;; [Obscured Airfield](https://adventofcode.com/2026/day/6)          | [day06](day06.html) | reduced                        | Peeling an onion.
-;; [Lava Flows](https://adventofcode.com/2026/day/7)                 | [day07](day07.html) |                                | Just Part 1 at this point.
+;; [Lava Flows](https://adventofcode.com/2026/day/7)                 | [day07](day07.html) | merge-with                     | Part 2 needs to be (Gauss-Jordan) eliminated!
 ;; [Word Pass](https://adventofcode.com/2026/day/8)                  | [day08](day08.html) |                                | Recursion time.
 ;; [Peaceful Parlor](https://adventofcode.com/2026/day/9)            | [day09](day09.html) | constantly                     | Easier than I initially thought.
 ;; [Icy Expanse](https://adventofcode.com/2026/day/10)               | [day10](day10.html) | aoc/traverse                   | A star is born.
