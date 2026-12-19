@@ -63,10 +63,12 @@
 ;; to give us a bit of performance later and extract the coordinates of
 ;; walls, robots and shelters from each grid.
 
+(def ^:const mult 100)
+
 (defn parse-grid [lines]
   (aoc/create-hashed-grid lines
                           {\# :walls \@ :robots \S :shelters}
-                          100))
+                          mult))
 
 (defn parse-data [input]
   (->> (aoc/parse-paragraphs input)
@@ -91,10 +93,14 @@
 ;; function for four neighbours of a `[x y]` point, we need to specify `:nb-func`
 ;; ourselves.
 
+
+(defn neighbours [^long p]
+  [(inc p) (dec p) (+ p mult) (- p mult)])
+
 (defn steps [walls bot shelter]
   (aoc/bidi-bfs {:start bot
                  :end shelter
-                 :nb-func (fn [p] [(inc p) (dec p) (+ p 100) (- p 100)])
+                 :nb-func neighbours
                  :walls walls}))
 
 
@@ -154,7 +160,7 @@
 (defn dist-to-end [walls shelter]
   (aoc/bfs {:start shelter
             :walls walls
-            :nb-func (fn [x] [(inc x) (dec x) (+ x 100) (- x 100)])
+            :nb-func neighbours
             :return :costs}))
 
 ;; There are multiple shelters per grid, so we do this for all of them, and
@@ -171,8 +177,8 @@
 ;; in that attempt, those robots stay where they were. Other robots freely move
 ;; into the new position.
 
-(defn move-bots [walls bots offset]
-  (mapv (fn [bot]
+(defn move-bots [walls bots ^long offset]
+  (mapv (fn [^long bot]
           (let [bot' (+ bot offset)]
             (if (walls bot') bot bot')))
         bots))
@@ -180,12 +186,23 @@
 
 ;; To get all possible new states, we move the bots in all four offsets:
 
-(def offsets [-1 1 -100 100])
+(def offsets [-1 1 (- mult) mult])
 
 (defn new-states [walls bots]
   (mapv #(move-bots walls bots %) offsets))
 
 
+;; Our heuristic will be the distance from the shelter of the robot which is
+;; furthest away:
+
+(defn max-dist [distances bots]
+  (let [n (count bots)]
+    (loop [i 0
+           res 0]
+      (if (= i n)
+        res
+        (recur (inc i)
+               (max res (long (distances (nth bots i)))))))))
 
 ;; Now we have everything we need to run the A* algorithm on our grid:
 
@@ -197,7 +214,7 @@
     (aoc/a-star {:start     robots
                  :end       shelters                   ; [3]
                  :nb-func   #(new-states walls %)
-                 :heuristic #(aoc/max-map distances %) ; [4]
+                 :heuristic #(max-dist distances %)
                  :return    :steps})))
 
 ;; Once again we need to sort the robots and shelters [1] to have them in
@@ -205,10 +222,7 @@
 ;; If we haven't solved Part 1 already differently, we could do it here:
 ;; we have the distances from the shelters for all the positions, including
 ;; the ones the robots are starting from. [2]\
-;; The end is reached when all robots are in their shelters. [3]\
-;; Our heuristic will be the distance from the shelter of the robot which is
-;; furthest away. [4]
-
+;; The end is reached when all robots are in their shelters. [3]
 
 ;; We need to do this for all grids. Since there are lots of candidates to
 ;; explore (even with A*), we'll solve the grids in parallel with the
