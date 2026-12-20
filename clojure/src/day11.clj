@@ -153,26 +153,42 @@ example-data
 ;; end.
 
 (defn calc [[f ^long n cnd ^long p] ranges]
-  (->> ranges
-       (reduce
-        (fn [acc [^long a ^long b]]
-          (let [a1 (if (= f :add) (- a n) (- n b))
-                b1 (if (= f :add) (- b n) (- n a))]
-            (case cnd
-              :> (let [b'  (min p b)
-                       a1' (max (inc p) a1)]
-                   (cond-> acc
-                     (<= a   b') (conj! [a   b'])   ; unchanged
-                     (<= a1' b1) (conj! [a1' b1]))) ; fn applied
-              :< (let [a'  (max p a)
-                       b1' (min (dec p) b1)]
-                   (cond-> acc
-                     (<= a' b)   (conj! [a' b])     ; unchanged
-                     (<= a1 b1') (conj! [a1 b1']))) ; fn applied
-              nil (conj! acc [a1 b1]))))
-        (transient []))
-       persistent!))
+  (let [add? (= f :add)]
+    (->> ranges
+         (reduce
+          (fn [[same changed] [^long a ^long b]]
+            (let [a1 (if add? (- a n) (- n b))
+                  b1 (if add? (- b n) (- n a))]
+              (case cnd
+                :> (let [b'  (min p b)
+                         a1' (max (inc p) a1)]
+                     [(cond-> same    (<= a   b') (conj! [a b']))
+                      (cond-> changed (<= a1' b1) (conj! [a1' b1]))])
+                :< (let [a'  (max p a)
+                         b1' (min (dec p) b1)]
+                     [(cond-> same    (<= a' b)   (conj! [a' b]))
+                      (cond-> changed (<= a1 b1') (conj! [a1 b1']))])
+                nil [same (conj! changed [a1 b1])])))
+          [(transient []) (transient [])])
+         (mapv persistent!))))
 
+;; We've split the ranges in two: those where the condition was false and
+;; they stayed (almost) the `same`, and those where the condition was true
+;; and they have `changed`.
+;; Now we need to merge them back into a single vector of sorted ranges:
+
+(defn sorted-merge [xs ys]
+  (loop [xs (seq xs)
+         ys (seq ys)
+         res (transient [])]
+    (cond
+      (nil? xs) (into (persistent! res) ys)
+      (nil? ys) (into (persistent! res) xs)
+      :else (let [[a1 _ :as x] (first xs)
+                  [a2 _ :as y] (first ys)]
+              (if (<= a1 a2)
+                (recur (next xs) ys (conj! res x))
+                (recur xs (next ys) (conj! res y)))))))
 
 ;; If we're not careful, the number of possible ranges would soon explode.
 ;; Many of them could and should be merged together.
@@ -205,13 +221,15 @@ example-data
 
 
 ;; For each step we will calculate all new ranges, and then merge them.
-;; For merge to work, the ranges need to be sorted by their starting point.
 
-(defn reverse-step [ranges instruction]
-  (->> ranges
-       (calc instruction)
-       sort
-       merge-ranges))
+(defn reverse-step [ranges [f _ :as instruction]]
+  (let [[same changed] (calc instruction ranges)
+        changed (if (= :add f) changed (rseq changed))] ; [1]
+    (merge-ranges (sorted-merge same changed))))
+
+;; One thing to notice: if the instruction is `:add` then the ranges
+;; will stay sorted, but if it is `:sub`, then the ranges where we've performed
+;; subtraction will get "mirrored" and we need to reverse them. [1]
 
 
 ;; To solve Part 2, we will start with the "range" `[2026 2026]` and then
