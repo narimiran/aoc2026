@@ -253,6 +253,167 @@ example-data
 
 
 
+;; ## Faster solution
+;;
+;; After solving all 12 days, this was one of the three slowest days (together
+;; with days 9 and 10), so I explored a bit more if there's a way to make it
+;; faster.\
+;; Time to do the usual "let's throw some `long-array`s and hope for the best"
+;; approach.
+;;
+;; The first function to change is `calc`: instead of two vectors of (un)changed
+;; ranges, we'll use two arrays.\
+;; The helper `push!` function checks if a proposed range is a valid one,
+;; and then inserts it in the accumulator array, returning the next free index
+;; in the accumulator:
+
+(defn push! ^long [^long idx ^longs arr ^long lo ^long hi]
+  (if (<= lo hi)
+    (do (aset arr idx lo)
+        (aset arr (inc idx) hi)
+        (+ idx 2))
+    idx))
+
+(defn calc-2 [[f n cnd p] ^longs ranges]
+  (let [n    (long n)
+        add? (= f :add)
+        len  (alength ranges)
+        same (long-array len)
+        chng (long-array len)
+        lo   Long/MIN_VALUE
+        hi   Long/MAX_VALUE
+        [s-lo s-hi , c-lo c-hi] (case cnd ; [1]
+                                  :>  [lo p  , (inc p) hi]
+                                  :<  [p  hi , lo (dec p)]
+                                  nil [hi lo , lo hi])
+        s-lo (long s-lo), s-hi (long s-hi)
+        c-lo (long c-lo), c-hi (long c-hi)]
+    (loop [i 0
+           n-same 0
+           n-chng 0]
+      (if (= i len)
+        [same n-same chng n-chng]         ; [2]
+        (let [a  (aget ranges i)
+              b  (aget ranges (inc i))
+              a1 (if add? (- a n) (- n b))
+              b1 (if add? (- b n) (- n a))]
+          (recur (+ i 2)
+                 (push! n-same same
+                        (max a s-lo)
+                        (min b s-hi))
+                 (push! n-chng chng
+                        (max a1 c-lo)
+                        (min b1 c-hi))))))))
+
+;; The major difference between the original `calc` and `calc-2` is that
+;; we pre-calculate the allowed ranges depending on the `cnd`. [1]\
+;; We return two arrays and the number of (useful) elements in each. [2]
+
+
+;; Similar to the `push!` function, we'll extract a potential range-merge to
+;; a helper function:
+
+(defn merge! ^long [^long idx ^longs acc ^long a ^long b]
+  (if (and (pos? idx)
+           (<= a (inc (aget acc (dec idx))))) ; [1]
+    (do (aset acc (dec idx)
+              (max b (aget acc (dec idx))))
+        idx)
+    (push! idx acc a b)))
+
+;; Before we eventually merge the current range and the last one in the accumulator,
+;; we need to check if there's anything in there at all,
+;; and if there is an overlap with the current range. [1]
+
+
+(defn reverse-step-2 ^longs [^longs ranges [f _ :as instruction]]
+  (let [add? (= f :add)
+        [^longs same n-same
+         ^longs chng n-chng] (calc-2 instruction ranges)
+        n-same (long n-same)
+        n-chng (long n-chng)
+        acc    (long-array (+ n-same n-chng))]
+    (loop [i 0
+           j 0
+           k 0]
+      (if (and (= i n-same) (= j n-chng))
+        (java.util.Arrays/copyOf acc k)      ; [1]
+        (let [j' (if add? j (- n-chng j 2))] ; [2]
+          (if (or (= j n-chng)
+                  (and (< i n-same)
+                       (<= (aget same i) (aget chng j'))))
+            (recur (+ i 2) j
+                   (merge! k acc (aget same i) (aget same (inc i))))
+            (recur i (+ j 2)
+                   (merge! k acc (aget chng j') (aget chng (inc j'))))))))))
+
+;; This function returns a single array with all ranges sorted
+;; (`[a1 b1 a2 b2 ...]`). We've created that array as large as if there would
+;; be no merges, so once we're done with the merges, we need to trim it down. [1]
+;;
+;; As noted earlier, if the instruction was `:sub`, the ranges will be
+;; "mirrored" and need to be reversed. Previously we've used `rseq`, but
+;; here we can iterate from the end. [2]
+
+
+;; Finally, calculating the range size for each range is also not as pretty
+;; as before:
+
+(defn part-2-2 [instructions]
+  (let [^longs ranges (reduce reverse-step-2
+                              (long-array [2026 2026])
+                              (rseq instructions))
+        len (alength ranges)]
+    (loop [i 0
+           total 0]
+      (if (< i len)
+        (recur (+ i 2)
+               (+ total (- (inc (aget ranges (inc i)))
+                           (aget ranges i))))
+        total))))
+
+(part-2-2 example-data)
+(part-2-2 data)
+
+;; We get the same result, but with much uglier and more verbose code.
+;; Was it worth it?
+
+
+
+
+;; ### Speed comparison
+;;
+;; ```clj
+;; (c/quick-bench (part-2 data))
+;; ```
+;; ```
+;; Evaluation count : 18 in 6 samples of 3 calls.
+;;              Execution time mean : 63.862591 ms
+;;     Execution time std-deviation : 21.671402 ms
+;;    Execution time lower quantile : 48.103610 ms ( 2.5%)
+;;    Execution time upper quantile : 89.464000 ms (97.5%)
+;;                    Overhead used : 1.811045 ns
+;; ```
+
+;; ```clj
+;; (c/quick-bench (part-2-2 data))
+;; ```
+;; ```
+;; Evaluation count : 84 in 6 samples of 14 calls.
+;;              Execution time mean : 7.838224 ms
+;;     Execution time std-deviation : 870.612679 µs
+;;    Execution time lower quantile : 7.142917 ms ( 2.5%)
+;;    Execution time upper quantile : 8.898508 ms (97.5%)
+;;                    Overhead used : 1.811045 ns)
+;; ```
+;;
+;; Same idea, same algorithm, just a different data structure: there is
+;; a huge 8x performance gain! Wow!
+
+
+
+
+
 ;; ## Conclusion
 ;;
 ;; This brought some assembunny ~~fears~~ memories. Fortunately, in Part 2
@@ -268,4 +429,4 @@ example-data
 (defn -main [input]
   (let [data (parse-data input)]
     [(part-1 data)
-     (part-2 data)]))
+     (part-2-2 data)]))
