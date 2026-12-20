@@ -116,13 +116,13 @@ example-data
 ;; a closed circuit. That means that `C` can't connect neither left nor down,
 ;; and the solution for it is an `L`.
 
-(defn follow-wire [grid p nb]
+(defn follow-wire [grid ^long p ^long nb]
   (loop [old p
          curr (+ p nb)]
     (let [conns (grid curr)]
       (if (= 2 (count conns))
         (let [back (- old curr)
-              fwd (- (reduce + conns) back)]
+              fwd (- (long (reduce + conns)) back)]
           (recur curr (+ curr fwd)))
         (- curr p)))))
 
@@ -135,10 +135,10 @@ example-data
 ;; the potential connections. (If it ends somewhere away from the current point,
 ;; there's nothing to remove.)
 
-(defn find-trace [grid p part]
+(defn find-trace [grid ^long p part]
   (let [gp (grid p)
         [conns cant]
-        (reduce (fn [[conns cant :as acc] nb]
+        (reduce (fn [[conns cant :as acc] ^long nb]
                   (let [q (+ p nb)
                         gq (grid q #{})]
                     (if (<= (count gq) 2)
@@ -160,22 +160,25 @@ example-data
 ;; connections) points in the grid:
 
 (defn update-grid [grid part]
-  (persistent!
-   (reduce-kv
-    (fn [acc loc c]
-      (cond-> acc
-        (> (count c) 2) (assoc! loc (find-trace acc loc part))))
-    (transient grid)
-    grid)))
+  (reduce-kv
+   (fn [[g _ :as acc] loc c]
+     (if (> (count c) 2)
+       (let [c' (find-trace g loc part)]
+         (if (= c c')
+           acc
+           [(assoc g loc c') true]))
+       acc))
+   [grid false]
+   grid))
 
 ;; ...and repeat that process until there's nothing else to solve:
 
 (defn repair [grid part]
   (loop [grid grid]
-    (let [grid' (update-grid grid part)]
-      (if (= grid' grid)
-        grid
-        (recur grid')))))
+    (let [[grid' changed?] (update-grid grid part)]
+      (if changed?
+        (recur grid')
+        grid))))
 
 ;; Once we're done, we need to calculate how many microseconds it would take
 ;; to print the whole grid, depending on the shapes of tiles and their position
