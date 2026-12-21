@@ -86,9 +86,11 @@ example-connections
 ;; neighbours, i.e. only the inner lights have 4 neighbours.
 
 (defn eliminate-outer [connections]
-  (let [inner (into {}
-                    (filter (fn [[_ vs]] (= 4 (count vs))))
-                    connections)]
+  (let [inner (reduce-kv (fn [acc k vs]
+                           (cond-> acc
+                             (< (count vs) 4) (dissoc k)))
+                         connections
+                         connections)]
     (update-vals inner #(filterv inner %)))) ; [1]
 
 ;; After we've filtered the connections to keep only those with 4 neighbours,
