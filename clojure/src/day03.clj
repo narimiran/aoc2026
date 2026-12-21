@@ -241,7 +241,7 @@ example-data
   (let [xs    (long-array (map first trees))
         ys    (long-array (map second trees))
         trees (set (map pack xs ys))
-        len   (count xs)]
+        len   (alength xs)]
     (loop [i 0
            j 0
            acc (transient [])]
@@ -298,6 +298,60 @@ example-data
 
 
 
+;; ### Even faster
+;;
+;; Can we get even more performance if we also convert `trees`
+;; into a `boolean-array`? Let's see.
+
+(defn all-squares-even-faster [trees]
+  (let [xs     (long-array (map first trees))
+        ys     (long-array (map second trees))
+        size   (inc (long (reduce max xs)))
+        len    (alength xs)
+        trees' (boolean-array (* size size))
+        tree?  (fn [^long x ^long y]
+                 (and (aoc/inside? size x y)
+                      (aget trees' (+ x (* size y)))))]
+    (dotimes [i len]
+      (aset trees' (+ (aget xs i) (* size (aget ys i))) true))
+    (loop [i 0
+           j 0
+           acc (transient [])]
+      (cond
+        (= i len) (persistent! acc)
+        (= j len) (recur (inc i) 0 acc)
+        :else
+        (let [ax (aget xs i) , ay (aget ys i)
+              bx (aget xs j) , by (aget ys j)
+              dx (- bx ax)   , dy (- by ay)]
+          (if-not (and (pos? dx)
+                       (not (neg? dy)))
+            (recur i (inc j) acc)
+            (let [cx (+ bx dy) , cy (- by dx)
+                  ex (+ ax dy) , ey (- ay dx)]
+              (if (and (tree? cx cy) (tree? ex ey))
+                (recur i (inc j) (conj! acc dy))
+                (recur i (inc j) acc)))))))))
+
+
+(solve example-data all-squares-even-faster)
+(solve data all-squares-even-faster)
+
+;; ```clj
+;; (c/quick-bench (solve data all-squares-even-faster))
+;; ```
+;; ```
+;; Evaluation count : 48 in 6 samples of 8 calls.
+;;              Execution time mean : 14.217106 ms
+;;     Execution time std-deviation : 26.052089 µs
+;;    Execution time lower quantile : 14.188040 ms ( 2.5%)
+;;    Execution time upper quantile : 14.248226 ms (97.5%)
+;;                    Overhead used : 1.811045 ns)
+;; ```
+;;
+;; Another 2x boost on top of the previous one.
+
+
 
 
 
@@ -314,4 +368,4 @@ example-data
 ^:kindly/hide-code
 (defn -main [input]
   (let [data (parse-data input)]
-    (solve data all-squares-faster)))
+    (solve data all-squares-even-faster)))
