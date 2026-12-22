@@ -265,6 +265,7 @@ ex2
 
 
 
+
 ;; ### Solution
 ;;
 ;; Time to solve Part 2.
@@ -301,6 +302,99 @@ ex2
 
 
 
+;; ### Faster solution
+;;
+;; Inspecting with
+;; [`clj-async-profiler`](https://github.com/clojure-goes-fast/clj-async-profiler)
+;; showed that 80% of the execution time is taken by `group-by`. If we get rid
+;; of it, we should see noticeable improvements, so let's do that.
+
+
+(defn row-echelon-2 [rows cols]
+  (reduce
+   (fn [{:keys [done remaining] :as acc} col]
+     (let [n (count remaining)]
+       (loop [i 0
+              pivot nil
+              out (transient [])]
+         (if (< i n)
+           (let [row (nth remaining i)]
+             (cond
+               (not (row col)) (recur (inc i) pivot (conj! out row))
+               (nil? pivot)    (recur (inc i) row out) ; [1]
+               :else           (recur (inc i) pivot
+                                      (conj! out (eliminate pivot row col)))))
+           (if-not pivot                               ; [2]
+             acc
+             {:done      (conj done [col pivot])
+              :remaining (persistent! out)})))))
+   {:done []
+    :remaining rows}
+   cols))
+
+;; We'll iterate row by row, and the first time we find a `row` containing
+;; current `col`, we'll make that row a `pivot`. [1]\
+;; As before, if we scanned all rows and none contained current `col`, we
+;; haven't solved anything and we move on to the next `col`. [2]
+
+
+;; One other thing we can (and will) do is to put our wanted item as the
+;; last column. This way we don't have to do the back substitution at all,
+;; as the last column is immediately solved.
+
+(defn calc-result [[item {:keys [rx ry] :as row}]]
+  [(/ rx (row item))
+   (/ ry (row item))])
+
+(defn part-2-2 [rows item]
+  (let [unknowns (vec (reduce disj (all-columns rows) (conj rhs item)))     ; [1]
+        {:keys [done remaining]} (row-echelon-2 rows (conj unknowns item))] ; [2]
+    (if (seq remaining)
+      (throw (ex-info "Can't solve the matrix" {:remaining-rows remaining}))
+      (calc-result (peek done)))))
+
+;; We remove our `item` from the `unknowns` [1], just so we could add it back
+;; as the last element [2].
+
+(part-2-2 ex2 :SHOVEL)
+(part-2-2 data2 :X)
+
+
+
+
+;; ### Speed comparison
+;;
+;; We'll compare our original `part-2` solution with the new `part-2-2` one:
+;;
+;; ```clj
+;; (c/quick-bench (part-2 data2 :X))
+;; ```
+;; ```
+;; Evaluation count : 42 in 6 samples of 7 calls.
+;;              Execution time mean : 21.716474 ms
+;;     Execution time std-deviation : 7.389125 ms
+;;    Execution time lower quantile : 15.458904 ms ( 2.5%)
+;;    Execution time upper quantile : 31.429483 ms (97.5%)
+;;                    Overhead used : 1.811045 ns)
+;; ```
+;;
+;; ```clj
+;; (c/quick-bench (part-2-2 data2 :X))
+;; ```
+;; ```
+;; Evaluation count : 96 in 6 samples of 16 calls.
+;;              Execution time mean : 6.556763 ms]
+;;     Execution time std-deviation : 159.768157 µs
+;;    Execution time lower quantile : 6.315061 ms ( 2.5%)
+;;    Execution time upper quantile : 6.691340 ms (97.5%)
+;;                    Overhead used : 1.811045 ns)
+;; ```
+;;
+;; Wow! A 3x speedup by getting rid of `group-by`.
+
+
+
+
 
 ;; ## Conclusion
 ;;
@@ -318,4 +412,4 @@ ex2
   (let [data (parse-data input)
         data2 (parse-data-2 input)]
     [(search data :SHOVEL)
-     (part-2 data2 :X)]))
+     (part-2-2 data2 :X)]))

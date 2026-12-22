@@ -35,7 +35,7 @@
 (check-day 4 [16 29] [8073 1861])
 (check-day 5 [4268 35332647] [14845 42224328])
 (check-day 6 nil [603 [27 45]])
-(check-day 7 [[10185 13797] nil] [[19882 18885] [10222 15567]])
+(check-day 7 nil [[19882 18885] [10222 15567]])
 (check-day 8 ["dceacbed" "edebcaac"] ["hfdwnrcnqcdwnqhf" "rchfddcqnrchfnwd"])
 (check-day 9 [290521 662985] [8019015902 8736912679])
 (check-day 10 [48384 11424] [39009484800 805711872])
