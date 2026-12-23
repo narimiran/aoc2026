@@ -210,17 +210,26 @@ room-T
 ;; We need to track not only the current position, but also which `side`
 ;; we're at.
 
-(defn traverse-room [costs {:keys [rec doors exits]} entry exit]
+(defn traverse-room [costs {:keys [rec doors exits]} entry exit-ids]
   (let [start (doors entry)
-        [end-x end-y :as end] (doors exit)
-        wrong-exits (disj exits end)]         ; [1]
-    (loop [stack (list [start entry 0])       ; [2]
-           seen  #{}]
-      (when-let [[[x y :as curr] side steps] (peek stack)] ; [3]
-        (let [room (nth (nth rec y) x)        ; [4]
-              curr-costs ((costs room) side)] ; [5]
-          (if (and (= x end-x) (= y end-y))
-            (+ steps (curr-costs exit))       ; [6]
+        ends (into {}
+                   (map (fn [id] [(doors id) id]))
+                   exit-ids)
+        len (count ends)
+        wrong-exits (reduce disj exits (keys ends))]       ; [1]
+    (loop [stack (list [start entry 0])                    ; [2]
+           seen  (transient #{})
+           found {}]
+      (if-let [[[x y :as curr] side steps] (peek stack)]
+        (let [room (nth (nth rec y) x)                     ; [3]
+              curr-costs ((costs room) side)]              ; [4]
+          (if-let [exit-id (ends curr)]
+            (let [found' (assoc found exit-id
+                                (+ steps
+                                   (curr-costs exit-id)))] ; [5]
+              (if (= (count found') len)                   ; [6]
+                found'
+                (recur (pop stack) (conj! seen curr) found')))
             (let [stack' (reduce-kv
                           (fn [stack' side' cost']
                             (let [[dx dy] (nbs side')
@@ -233,22 +242,22 @@ room-T
                                        (+ steps cost' 1)])))) ; [9]
                           (pop stack)
                           curr-costs)]
-              (recur stack' (conj seen curr)))))))))
+              (recur stack' (conj! seen curr) found))))
+        found))))
 
 ;; We might reach exits we're not currently looking for [1] so we'll
-;; ignore [7] those.
+;; ignore [8] those.
 ;; Since there's only one path between two doors, it doesn't matter if we
-;; use stack instead of queue. [2]\
-;; Notice the [`when-let`](https://clojuredocs.org/clojure.core/when-let).
-;; If we came to end of the stack and haven't found the exit, this will
-;; return `nil`. [3]
+;; use stack instead of queue. [2]
 ;;
-;; Once we get the "room below" [4], we extract the costs from the current
-;; `side` to all other possible exits. [5]
+;; Once we get the "room below" [3], we extract the costs from the current
+;; `side` to all other possible exits. [4]
 ;;
 ;; If we're at the room that has the exit we're looking for, we still need
 ;; to calculate the cost of going from the current side to the exit, and
-;; add it to the steps so far. [6]
+;; add it to the steps so far. [5]\
+;; If we've found all exits we're looking for, we can exit early [6],
+;; otherwise we continue our search.
 ;;
 ;; When adding the neighbours to our stack, we must also switch the side we're
 ;; at. If we exit on the right, we enter on the left, etc. [8]\
@@ -279,14 +288,19 @@ combos
 
 (defn new-room-costs [costs room]
   (let [room-costs (costs (:id room))]
-    (reduce (fn [costs' [start end]]
-              (if-let [steps (traverse-room costs room start end)]
-                (-> costs'
-                    (aoc/assoc-2 start end steps)
-                    (aoc/assoc-2 end start steps))
-                costs'))
-            {}
-            (filter #(get-in room-costs %) combos)))) ; [1]
+    (reduce-kv (fn [costs' start pairs]
+                 (reduce-kv (fn [costs' end steps]
+                              (-> costs'
+                                  (aoc/assoc-2 start end steps)
+                                  (aoc/assoc-2 end start steps)))
+                            costs'
+                            (traverse-room costs room start
+                                           (map second pairs))))
+               {}
+               (->> combos
+                    (filter #(get-in room-costs %)) ; [1]
+                    (group-by first)))))
+
 
 ;; If there wasn't a passageway between two doors at the level below, it won't
 ;; exist here either, so we explore only those which exist. [1]
