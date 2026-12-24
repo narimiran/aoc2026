@@ -41,7 +41,8 @@ L..7..
 ;; neighbouring traces, or a damaged trace (`.`) which potentially connects
 ;; in any direction.
 
-(def nbs #{x- x+ y- y+})
+(def dirs [x- x+ y- y+])
+(def nbs (set dirs))
 
 (def connections
   {\# #{}
@@ -122,8 +123,12 @@ example-data
     (let [conns (grid curr)]
       (if (= 2 (count conns))
         (let [back (- old curr)
-              fwd (- (long (reduce + conns)) back)]
-          (recur curr (+ curr fwd)))
+              fwd (cond
+                    (and (not (= back x-)) (conns x-)) x-
+                    (and (not (= back x+)) (conns x+)) x+
+                    (and (not (= back y-)) (conns y-)) y-
+                    (and (not (= back y+)) (conns y+)) y+)]
+          (recur curr (+ curr (long fwd))))
         (- curr p)))))
 
 ;; For each not-yet-solved point we will count both the neighbours that
@@ -147,7 +152,7 @@ example-data
                         [conns (conj cant nb)])
                       acc)))
                 [#{} #{}]
-                nbs)]
+                dirs)]
     (if (= 2 (count conns))
       conns
       (let [cant' (cond-> cant
